@@ -1,5 +1,7 @@
 (function () {
-  const STORAGE_KEY = "rmanteam_client_form_v1";
+  const urlParams = new URLSearchParams(window.location.search);
+  let inviteKey = (urlParams.get("key") || "").trim();
+  const STORAGE_KEY = "rmanteam_client_form_v1_" + (inviteKey || "locked");
   const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
   const toFa = (n) => String(n).replace(/\d/g, (d) => FA_DIGITS[d]);
 
@@ -416,6 +418,7 @@
     });
 
     const payload = {
+      inviteKey: inviteKey,
       submittedAt: new Date().toLocaleString("fa-IR"),
       clientName: state.clientName.trim(),
       clientContact: state.clientContact.trim(),
@@ -431,6 +434,10 @@
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error("HTTP " + res.status);
+      const resJson = await res.json();
+      if (!resJson.ok) {
+        throw new Error(resJson.error || "خطا در ثبت فرم");
+      }
       isSubmitted = true;
       localStorage.removeItem(STORAGE_KEY);
       render();
@@ -439,7 +446,7 @@
       btnPrev.disabled = false;
       btnNext.textContent = "ثبت و ارسال نهایی ✓";
       if (errBox) {
-        errBox.innerHTML = `<div class="error-msg">ارسال با خطا مواجه شد. لطفاً اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.</div>`;
+        errBox.innerHTML = `<div class="error-msg">${escapeHtml(err.message || "ارسال با خطا مواجه شد. لطفاً اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.")}</div>`;
       }
     }
   }
@@ -539,5 +546,69 @@
       .replace(/"/g, "&quot;");
   }
 
-  render();
+  function renderLocked(message, showCodeInput) {
+    bottomBar.style.display = "none";
+    document.getElementById("btnOpenMenu").style.display = "none";
+    progressLabel.textContent = "دسترسی محدود";
+    progressPercent.textContent = "🔒";
+    progressFill.style.width = "0%";
+
+    stepContainer.innerHTML = `
+      <div class="card" style="text-align:center; padding: 26px 18px;">
+        <div class="success-icon" style="font-size:1.4rem;">🔒</div>
+        <h2 style="margin:0 0 8px 0;font-size:1.12rem;font-weight:800;">دسترسی به این فرم محدود است</h2>
+        <p style="margin:0 0 16px 0;font-size:0.88rem;color:#475569;">${escapeHtml(message)}</p>
+        ${showCodeInput ? `
+          <div style="max-width:320px;margin:0 auto 14px auto;">
+            <input id="manualKeyInput" class="input-field" type="text" placeholder="کد دعوت اختصاصی (مثلاً RM-XXXXX)" style="text-align:center;margin-bottom:8px;" />
+            <button type="button" id="btnVerifyKey" class="btn-next" style="width:100%;">ورود به فرم</button>
+          </div>
+        ` : ""}
+        <div style="margin-top:12px;">
+          <a class="contact-pill" href="https://t.me/${(cfg.TELEGRAM_SUPPORT || "@rmanteam").replace("@", "")}" target="_blank">دریافت لینک از تلگرام: ${escapeHtml(cfg.TELEGRAM_SUPPORT || "@rmanteam")}</a>
+          <a class="contact-pill" href="https://wa.me/98${(cfg.WHATSAPP_SUPPORT || "09389412507").replace(/^0/, "")}" target="_blank">واتساپ: ${escapeHtml(cfg.WHATSAPP_SUPPORT || "09389412507")}</a>
+        </div>
+      </div>
+    `;
+
+    const btn = document.getElementById("btnVerifyKey");
+    if (btn) {
+      btn.addEventListener("click", () => {
+        const val = (document.getElementById("manualKeyInput").value || "").trim();
+        if (!val) return;
+        window.location.search = "?key=" + encodeURIComponent(val);
+      });
+    }
+  }
+
+  async function init() {
+    if (!inviteKey) {
+      renderLocked("این فرم اختصاصی و یک‌بارمصرف است. لطفاً با لینک اختصاصی که برایتان ارسال شده وارد شوید یا کد دعوت خود را وارد کنید.", true);
+      return;
+    }
+
+    bottomBar.style.display = "none";
+    document.getElementById("btnOpenMenu").style.display = "none";
+    progressLabel.textContent = "در حال بررسی لینک...";
+    stepContainer.innerHTML = `<div class="card" style="text-align:center;padding:28px 16px;font-weight:700;">در حال بررسی اعتبار لینک اختصاصی...</div>`;
+
+    try {
+      const res = await fetch(`${cfg.APPS_SCRIPT_URL}?action=verify&key=${encodeURIComponent(inviteKey)}`);
+      const data = await res.json();
+      if (!data.valid) {
+        renderLocked(data.reason || "این لینک معتبر نیست یا قبلاً استفاده شده است.", false);
+        return;
+      }
+      if (data.clientHint && !state.clientName) {
+        state.clientName = data.clientHint;
+        saveState();
+      }
+      document.getElementById("btnOpenMenu").style.display = "inline-block";
+      render();
+    } catch {
+      renderLocked("خطا در بررسی اعتبار لینک. لطفاً اتصال اینترنت را بررسی کرده و صفحه را رفرش کنید.", false);
+    }
+  }
+
+  init();
 })();
