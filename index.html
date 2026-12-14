@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>فرم شناخت کسب‌وکار و برند | آرمان تیم</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div>
+          <h1 class="brand-title">فرم جامع شناخت کسب‌وکار و برند</h1>
+          <div class="brand-socials">
+            اینستاگرام: <span>rmanteam.ir</span> &nbsp;|&nbsp; تلگرام: <span>@rman_teeam</span>
+          </div>
+        </div>
+        <button type="button" id="btnOpenMenu" class="btn-menu">فهرست بخش‌ها</button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="progressLabel">شروع فرم</span>
+          <span id="progressPercent">۰٪</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <main id="stepContainer"></main>
+  </div>
+
+  <footer class="bottom-bar" id="bottomBar">
+    <div class="bottom-inner">
+      <button type="button" id="btnPrev" class="btn-prev">مرحله قبلی</button>
+      <button type="button" id="btnNext" class="btn-next">مرحله بعدی</button>
+    </div>
+  </footer>
+
+  <!-- Quick Jump Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3>فهرست بخش‌ها و پرش سریع</h3>
+        <button type="button" id="btnCloseMenu" class="btn-close">بستن</button>
+      </div>
+      <div id="drawerList"></div>
+      <button type="button" id="btnResetForm" class="btn-reset">پاک کردن پاسخ‌ها و شروع مجدد</button>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./questions.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
