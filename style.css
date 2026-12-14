@@ -514,3 +514,115 @@ button, input, textarea {
   margin: 4px;
   text-decoration: none;
 }
+
+/* Action buttons for Copy & PDF */
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 14px 0;
+}
+
+.btn-export {
+  flex: 1;
+  min-width: 140px;
+  background: #EEF4FF;
+  color: var(--navy);
+  border: 1.5px solid #BFDBFE;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn-export:hover {
+  background: #E0ECFF;
+}
+
+.btn-export-gold {
+  background: #FFFBEB;
+  border-color: var(--gold);
+  color: var(--navy);
+}
+
+/* Print / PDF view */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body {
+    background: #fff !important;
+  }
+  .topbar,
+  .bottom-bar,
+  .drawer-backdrop,
+  #stepContainer {
+    display: none !important;
+  }
+  .app-shell {
+    max-width: 100%;
+    padding: 0;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-banner {
+    background: #020E2E !important;
+    color: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    padding: 14px 18px;
+    border-radius: 10px;
+    border-right: 5px solid #F5D57D;
+    margin-bottom: 12px;
+  }
+  .print-banner h1 {
+    margin: 0 0 4px 0;
+    font-size: 15pt;
+    color: #F5D57D;
+  }
+  .print-banner p {
+    margin: 0;
+    font-size: 9pt;
+    color: #e2e8f0;
+  }
+  .print-sec-title {
+    background: #EEF4FF !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    border-right: 4px solid #3AA0FF;
+    padding: 6px 10px;
+    font-weight: 800;
+    font-size: 11pt;
+    margin: 14px 0 8px 0;
+    break-inside: avoid;
+  }
+  .print-item {
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin-bottom: 7px;
+    break-inside: avoid;
+  }
+  .print-q {
+    font-weight: 700;
+    font-size: 9.5pt;
+    color: #020E2E;
+    margin-bottom: 3px;
+  }
+  .print-a {
+    font-size: 9.2pt;
+    color: #334155;
+    white-space: pre-wrap;
+  }
+}

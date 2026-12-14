@@ -113,17 +113,19 @@
     if (state.step === 0) {
       renderWelcome();
       btnPrev.style.display = "none";
-      btnNext.textContent = "شروع پرسشنامه ←";
+      btnNext.textContent = "شروع سوالات ←";
       btnNext.className = "btn-next";
     } else if (state.step === REVIEW_STEP) {
       renderReview();
       btnPrev.style.display = "block";
+      btnPrev.textContent = "→ سوال قبلی";
       btnNext.textContent = "ثبت و ارسال نهایی ✓";
       btnNext.className = "btn-submit";
     } else {
       renderQuestionsStep(questionSteps[state.step - 1]);
       btnPrev.style.display = "block";
-      btnNext.textContent = state.step === questionSteps.length ? "مرور و ارسال نهایی ←" : "مرحله بعدی ←";
+      btnPrev.textContent = "→ سوال قبلی";
+      btnNext.textContent = state.step === questionSteps.length ? "مرور و ارسال نهایی ←" : "سوال بعدی ←";
       btnNext.className = "btn-next";
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -268,13 +270,20 @@
     stepContainer.innerHTML = `
       <div class="card">
         <h2 style="margin:0 0 6px 0;font-size:1.1rem;font-weight:800;">مرور نهایی و ارسال</h2>
-        <p style="margin:0 0 12px 0;font-size:0.86rem;color:#475569;">
-          شما به <strong>${toFa(totalAnswered)}</strong> از <strong>${toFa(TOTAL_Q)}</strong> سؤال پاسخ داده‌اید. قبل از ارسال می‌توانید هر بخش را بازبینی یا ویرایش کنید.
+        <p style="margin:0 0 10px 0;font-size:0.86rem;color:#475569;">
+          شما به <strong>${toFa(totalAnswered)}</strong> از <strong>${toFa(TOTAL_Q)}</strong> سؤال پاسخ داده‌اید. قبل از ارسال می‌توانید هر بخش را بازبینی یا ویرایش کنید و یا خروجی PDF / متنی بگیرید.
         </p>
+        <div class="export-actions">
+          <button type="button" id="btnReviewPdf" class="btn-export btn-export-gold">📄 دریافت PDF سوال و جواب‌ها</button>
+          <button type="button" id="btnReviewCopy" class="btn-export">📋 کپی متنی سوال و جواب‌ها</button>
+        </div>
         <div id="submitError"></div>
         ${rowsHtml}
       </div>
     `;
+
+    document.getElementById("btnReviewPdf").addEventListener("click", exportPdf);
+    document.getElementById("btnReviewCopy").addEventListener("click", (e) => copySummary(e.currentTarget));
 
     stepContainer.querySelectorAll(".btn-edit").forEach((b) => {
       b.addEventListener("click", () => {
@@ -302,16 +311,66 @@
           <a class="contact-pill" href="https://t.me/${(cfg.TELEGRAM_SUPPORT || "@rmanteam").replace("@", "")}" target="_blank">تلگرام: ${escapeHtml(cfg.TELEGRAM_SUPPORT || "@rmanteam")}</a>
           <a class="contact-pill" href="https://wa.me/98${(cfg.WHATSAPP_SUPPORT || "09389412507").replace(/^0/, "")}" target="_blank">واتساپ: ${escapeHtml(cfg.WHATSAPP_SUPPORT || "09389412507")}</a>
         </div>
-        <button type="button" id="btnCopySummary" class="btn-edit" style="padding:8px 16px;">کپی متن پاسخ‌ها (اختیاری)</button>
+        <div class="export-actions">
+          <button type="button" id="btnSuccessPdf" class="btn-export btn-export-gold">📄 دریافت PDF سوال و جواب‌ها</button>
+          <button type="button" id="btnCopySummary" class="btn-export">📋 کپی متنی سوال و جواب‌ها</button>
+        </div>
       </div>
     `;
 
-    document.getElementById("btnCopySummary").addEventListener("click", () => {
-      const text = buildPlainSummary();
-      navigator.clipboard?.writeText(text).then(() => {
-        document.getElementById("btnCopySummary").textContent = "کپی شد ✓";
+    document.getElementById("btnSuccessPdf").addEventListener("click", exportPdf);
+    document.getElementById("btnCopySummary").addEventListener("click", (e) => copySummary(e.currentTarget));
+  }
+
+  function copySummary(btnEl) {
+    const text = buildPlainSummary();
+    const done = () => {
+      const orig = btnEl.textContent;
+      btnEl.textContent = "کپی شد ✓";
+      setTimeout(() => { btnEl.textContent = orig; }, 2200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); cb(); } catch {}
+    document.body.removeChild(ta);
+  }
+
+  function exportPdf() {
+    const printView = document.getElementById("printView");
+    let html = `
+      <div class="print-banner">
+        <h1>پاسخ‌نامه شناخت کسب‌وکار و برند</h1>
+        <p>نام / برند: ${escapeHtml(state.clientName || "—")} &nbsp;|&nbsp; تماس / آیدی: ${escapeHtml(state.clientContact || "—")} &nbsp;|&nbsp; تاریخ: ${new Date().toLocaleDateString("fa-IR")}</p>
+      </div>
+    `;
+    let n = 0;
+    sections.forEach((sec) => {
+      html += `<div class="print-sec-title">بخش ${sec.num}: ${escapeHtml(sec.title)}</div>`;
+      sec.questions.forEach((q) => {
+        n += 1;
+        const ans = formatAnswer(q) || "پاسخ داده نشده";
+        html += `
+          <div class="print-item">
+            <div class="print-q">${toFa(n)}. ${escapeHtml(q.title)}</div>
+            <div class="print-a">${escapeHtml(ans)}</div>
+          </div>
+        `;
       });
     });
+    printView.innerHTML = html;
+    window.print();
   }
 
   function buildPlainSummary() {
